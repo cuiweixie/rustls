@@ -432,6 +432,18 @@ impl FinishCondition for FinishOnAppData {
     }
 }
 
+pub(super) struct FinishHandshake;
+
+impl FinishCondition for FinishHandshake {
+    type State = bool;
+    fn start(recv: &ReceivePath) -> Self::State {
+        recv.may_receive_application_data
+    }
+    fn is_done(state: &Self::State, recv: &ReceivePath) -> bool {
+        *state != recv.may_receive_application_data
+    }
+}
+
 struct CaptureAppData<'a, 'j, 'm> {
     recv: &'a mut ReceivePath,
     other: &'a mut JoinOutput<'j>,

@@ -21,7 +21,7 @@ use crate::vecbuf::ChunkVecBuffer;
 pub mod kernel;
 
 mod receive;
-use receive::{FinishOnAppData, JoinOutput};
+use receive::{FinishHandshake, FinishOnAppData, JoinOutput};
 pub(crate) use receive::{Input, ReceivePath, TrafficTemperCounters};
 
 mod send;
@@ -784,6 +784,25 @@ impl<Side: SideData> ConnectionCore<Side> {
         self.common
             .recv
             .process_new_packets::<Side, FinishOnAppData>(buffer, &mut self.state, &mut output)
+    }
+
+    #[expect(dead_code)]
+    #[inline]
+    pub(crate) fn process_handshake<'a>(
+        &'a mut self,
+        buffer: &mut dyn TlsInputBuffer,
+        quic: Option<&'a mut dyn QuicOutput>,
+    ) -> Result<Option<UnborrowedPayload>, Error> {
+        let mut output = JoinOutput {
+            outputs: &mut self.common.outputs,
+            quic,
+            send: &mut self.common.send,
+            side: &mut self.side,
+        };
+
+        self.common
+            .recv
+            .process_new_packets::<Side, FinishHandshake>(buffer, &mut self.state, &mut output)
     }
 
     pub(crate) fn dangerous_extract_secrets(self) -> Result<ExtractedSecrets, Error> {
